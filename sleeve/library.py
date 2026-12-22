@@ -23,6 +23,7 @@ class Song:
     length: float = 0.0
     bitrate: int = 0
     folder: str = LOOSE            # top-level folder under the music dir = the genre folder
+    year: int = 0                  # release year (0 = the file does not say)
     track: int = 0                 # the number on the album (0 = the file does not say)
     disc: int = 0                  # the disc of a multi-disc album (0 = does not say)
     rate: int = 0                  # sample rate in Hz (0 = unknown)
@@ -53,6 +54,15 @@ def _number(text):
     return int(head) if head.isascii() and head.isdecimal() and len(head) < 6 else 0
 
 
+def _year(tags):
+    "The release year out of 'date', 'year' or 'originaldate' ('2015', '2015-03-01'...), else 0."
+    for key in ("date", "year", "originaldate"):
+        head = _first(tags, key)[:4]
+        if len(head) == 4 and head.isascii() and head.isdecimal():
+            return int(head)
+    return 0
+
+
 def folder_of(path, music_dir):
     "Top-level folder of path under music_dir, or LOOSE for a file directly in it (or outside it)."
     try:
@@ -75,6 +85,7 @@ def read_song(path, music_dir, mutagen_file=None):
         tags = audio.tags or {}
         s.title, s.artist = _first(tags, "title"), _first(tags, "artist") or _first(tags, "albumartist")
         s.album, s.genre = _first(tags, "album"), _first(tags, "genre")
+        s.year = _year(tags)
         s.track, s.disc = _number(_first(tags, "tracknumber")), _number(_first(tags, "discnumber"))
         info = getattr(audio, "info", None)
         s.length = float(getattr(info, "length", 0) or 0)
@@ -116,13 +127,14 @@ def _cached_song(hit, key, stat_key, music_dir):
         if not isinstance(hit, dict) or hit["k"] != stat_key:
             return None
         data = hit["s"]
-        if not isinstance(data, dict) or data.get("path") != key or "track" not in data or "fmt" not in data:
-            return None                                       # no track number or format in it: an older cache
+        if (not isinstance(data, dict) or data.get("path") != key or "track" not in data or "fmt" not in data
+                or "year" not in data):
+            return None                             # no track number, format or year in it: an older cache
         song = Song(**{k: v for k, v in data.items() if k in _FIELD_NAMES})
         if not all(isinstance(getattr(song, k), str) for k in ("path", "title", "artist", "album", "genre")):
             return None
         song.length, song.bitrate = float(song.length), int(song.bitrate)
-        song.track, song.disc = int(song.track), int(song.disc)
+        song.year, song.track, song.disc = int(song.year), int(song.track), int(song.disc)
         song.rate, song.bits = int(song.rate), int(song.bits)
         if not isinstance(song.fmt, str):
             return None

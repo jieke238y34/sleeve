@@ -36,6 +36,7 @@ from PySide6.QtGui import (
     QFontMetrics,
     QGuiApplication,
     QIcon,
+    QIntValidator,
     QKeySequence,
     QPainter,
     QPen,
@@ -647,7 +648,10 @@ class TagDialog(QDialog):
         form = QFormLayout(self)
         self.edits = {}
         for field in tags.FIELDS:
-            e = QLineEdit(getattr(song, field))
+            value = getattr(song, field)
+            e = QLineEdit(str(value) if value else "")
+            if field == "year":
+                e.setValidator(QIntValidator(0, 9999, self))
             self.edits[field] = e
             form.addRow(field.title(), e)
         form.addRow(QLabel(Path(song.path).name))
@@ -4201,7 +4205,7 @@ class MainWindow(QMainWindow):
         dlg = TagDialog(song, self)
         if dlg.exec() != QDialog.Accepted:
             return
-        changed = {k: v for k, v in dlg.values().items() if v.strip() != getattr(song, k)}
+        changed = {k: v for k, v in dlg.values().items() if v.strip() != str(getattr(song, k) or "")}
         if not changed:                              # untouched fields are never rewritten
             return
         if not self._inside_library(song.path):

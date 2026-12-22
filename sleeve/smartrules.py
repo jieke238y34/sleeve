@@ -37,6 +37,7 @@ OPS = {
 
 ALPHABETS = ["Latin", "Cyrillic", "Japanese", "Korean", "Other"]
 FORMATS = ["MP3", "FLAC", "ALAC", "AAC", "Opus", "Vorbis", "WAV", "DSD"]
+DECADES = [f"{d}s" for d in range(2020, 1940, -10)] + ["Earlier"]
 
 # field -> (label, kind, choices for a choice field)
 FIELDS = {
@@ -45,6 +46,8 @@ FIELDS = {
     "album": ("Album", "text", None),
     "genre": ("Genre", "text", None),
     "folder": ("Genre folder", "text", None),
+    "year": ("Release year", "number", None),
+    "decade": ("Decade", "choice", DECADES),
     "length": ("Length (minutes)", "minutes", None),
     "format": ("Format", "choice", FORMATS),
     "lossless": ("Lossless", "flag", None),
@@ -98,9 +101,22 @@ def alphabet(song):
     return "Other"
 
 
+def decade_of(year):
+    "Which decade a release year falls in ('2010s'...), 'Earlier' before 1950, or '' when the year is unknown."
+    if not year:
+        return ""
+    if year < 1950:
+        return "Earlier"
+    return f"{(year // 10) * 10}s"
+
+
 def _value(song, field, ctx):
     if field in ("title", "artist", "album", "genre", "folder"):
         return getattr(song, field) or ""
+    if field == "year":
+        return song.year or 0
+    if field == "decade":
+        return decade_of(song.year)
     if field == "length":
         return (song.length or 0) / 60
     if field == "format":

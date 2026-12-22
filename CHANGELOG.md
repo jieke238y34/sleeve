@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-22
+
+### Added
+
+- **Release year**: read from the tags (`date`, `year` or `originaldate`) when the library is scanned, editable from
+  Edit Tags, and usable in smart playlists as an exact year, a range (two "Release year" lines), or a decade.
+
 ### Fixed
 
 - **Sleeve no longer breaks when the system Python is upgraded** (Fedora 44 to 45 took Python from 3.14 to 3.15, and the

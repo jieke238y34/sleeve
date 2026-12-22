@@ -1,5 +1,6 @@
-"""Write tags (title, artist, album, genre) with mutagen's easy interface."""
-FIELDS = ("title", "artist", "album", "genre")
+"""Write tags (title, artist, album, genre, year) with mutagen's easy interface."""
+FIELDS = ("title", "artist", "album", "genre", "year")
+_TAG_KEY = {"year": "date"}        # year is read back out of 'date' too (see library._year)
 
 
 def write_tags(path, mutagen_file=None, **values):
@@ -15,11 +16,12 @@ def write_tags(path, mutagen_file=None, **values):
     for k, v in values.items():
         if k not in FIELDS:
             continue
-        v = (v or "").strip()
+        v = "" if v is None else str(v).strip()
+        key = _TAG_KEY.get(k, k)
         if v:
-            audio.tags[k] = v
-        elif k in audio.tags:
-            del audio.tags[k]
+            audio.tags[key] = v
+        elif key in audio.tags:
+            del audio.tags[key]
         done.append(k)
     audio.save()
     return done
